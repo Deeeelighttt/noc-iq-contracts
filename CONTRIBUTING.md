@@ -548,6 +548,10 @@ Use this checklist when reviewing PRs that touch governance, config, or storage.
 - [ ] New public functions are added to the result schema or documented if they are read-only helpers
 - [ ] Any breaking change to `SLAResult` increments `RESULT_SCHEMA_VERSION`
 - [ ] CI passes: `cargo fmt --check`, `cargo clippy -- -D warnings`, `cargo test`, `wasm32` build
+- [ ] Result schema changes: review every affected `test_snapshots` file (regenerate with `cargo test --manifest-path sla_calculator/Cargo.toml schema`)
+- [ ] Event topic or payload changes are visible and intended in the `test_snapshots` diff (regenerate with `cargo test --manifest-path sla_calculator/Cargo.toml event`)
+- [ ] Version negotiation changes: check the `test_snapshots` diff before merging (regenerate with `cargo test --manifest-path sla_calculator/Cargo.toml negotiation`)
+- [ ] Reviewers ask for the `test_snapshots` diff summary when SLA logic changes and none is given (regenerate with `cargo test --manifest-path sla_calculator/Cargo.toml`)
 
 ---
 
