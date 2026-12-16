@@ -148,6 +148,13 @@ cargo test
 cargo clippy -- -D warnings
 ```
 
+Snapshot review:
+
+- [ ] After changing SLA logic, review the `test_snapshots` diff before committing (regenerate with `cargo test --manifest-path sla_calculator/Cargo.toml`)
+- [ ] If a `test_snapshots` value changed that you did not expect, fix the cause before opening the PR (regenerate with `cargo test --manifest-path sla_calculator/Cargo.toml`)
+- [ ] For calculation changes, check the `test_snapshots` files for penalty and reward amounts (regenerate with `cargo test --manifest-path sla_calculator/Cargo.toml calculat`)
+- [ ] After rebasing on `main`, regenerate `test_snapshots` and compare again (regenerate with `cargo test --manifest-path sla_calculator/Cargo.toml`)
+
 ### WASM Size Profiling
 
 Use `cargo-bloat` to identify the largest functions in the compiled WASM binary:
