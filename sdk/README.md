@@ -61,6 +61,38 @@ All public contract methods are wrapped with typed signatures:
 | `getVersionInfo()` | Version negotiation snapshot |
 | `migrate(caller)` | Run migration (admin) |
 
+## Cancelling requests
+
+Pass an `AbortSignal` with `withSignal`, or as `signal` in the client config.
+Cancellation applies to requests sent through a configured `transport`; your
+transport receives the signal as its second argument and can forward it to `fetch`.
+
+```ts
+import { SLACalculatorClient, CANCELLED_ERROR_CODE } from "@noc-iq/sla-calculator-sdk";
+
+const client = new SLACalculatorClient({
+  contractId: "CABC...",
+  networkPassphrase: "Testnet ; SDF Network ; September 2015",
+  rpcUrl: "https://soroban-testnet.stellar.org",
+  transport: myTransport, // your RPC transport
+});
+
+const controller = new AbortController();
+const timer = setTimeout(() => controller.abort(), 5_000);
+
+const result = await client.withSignal(controller.signal).getStats();
+clearTimeout(timer);
+
+if (result.errorCode === CANCELLED_ERROR_CODE) {
+  console.log("request cancelled");
+}
+```
+
+An aborted call does not throw. It resolves to
+`{ ok: false, cancelled: true, errorCode: "CANCELLED" }` and is never retried.
+`waitForTransactionConfirmation` takes no signal; bound it with its `timeoutMs`
+argument, after which it rejects with `TimeoutError`.
+
 ## Types
 
 All Soroban contract types are exported as TypeScript interfaces:

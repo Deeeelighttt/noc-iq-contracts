@@ -345,6 +345,19 @@ The current test suite covers:
 - audit-mode calculation parity
 - history recording and pruning
 
+## SDK Type Generation
+
+Run this after changing the event catalog in `sla_calculator/src/event_schema.rs`
+or the generator in `sdk/`, and before a release:
+
+```bash
+cd sdk && npm install && npm run generate:types
+```
+
+The output is written to `sdk/src/generated-types.d.ts`. Commit it: CI regenerates
+the file and fails if it differs. `sdk/src/types.ts` is maintained by hand and is
+not overwritten.
+
 ## Backend Relationship
 
 The backend repo is expected to invoke this contract and translate contract results into backend API responses.
