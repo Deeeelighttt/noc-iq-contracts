@@ -648,6 +648,66 @@ fn test_calculate_sla_works_after_unpause() {
 // SLA business logic correctness
 // ============================================================
 
+// ============================================================
+// #1211 – pause blocks mutating calculation entrypoints
+// ============================================================
+
+#[test]
+fn test_1211_pause_blocks_calculations_but_not_reads() {
+    let (env, client, actors) = setup();
+    client.pause(
+        &actors.admin,
+        &soroban_sdk::String::from_str(&env, "maintenance"),
+    );
+
+    let single = client.try_calculate_sla(
+        &actors.operator,
+        &symbol_short!("PAUSED1"),
+        &symbol_short!("high"),
+        &10,
+    );
+    assert_eq!(single.unwrap_err().unwrap(), SLAError::ContractPaused);
+
+    let mut requests = Vec::new(&env);
+    requests.push_back(BatchRequest {
+        outage_id: symbol_short!("PAUSED2"),
+        severity: symbol_short!("high"),
+        mttr_minutes: 10,
+    });
+    let batch = client.try_batch_calculate(&actors.operator, &requests);
+    assert_eq!(batch.unwrap_err().unwrap(), SLAError::ContractPaused);
+
+    // Reads keep working
+    assert!(client.is_paused());
+    assert_eq!(client.get_config(&symbol_short!("high")).threshold_minutes, 30);
+    assert_eq!(client.get_history().len(), 0);
+    assert_eq!(client.get_stats().total_calculations, 0);
+    client.calculate_sla_view(&symbol_short!("PAUSED1"), &symbol_short!("high"), &10);
+}
+
+// ============================================================
+// #1212 – config update authorization
+// ============================================================
+
+#[test]
+fn test_1212_config_changes_only_for_admin() {
+    let (_env, client, actors) = setup();
+    let severity = symbol_short!("critical");
+    let before = client.get_config(&severity);
+
+    for caller in [&actors.operator, &actors.stranger] {
+        let result =
+            client.try_set_config(caller, &severity, &20, &200, &1000, &200, &150, &100);
+        assert_eq!(result.unwrap_err().unwrap(), SLAError::Unauthorized);
+        assert_eq!(client.get_config(&severity), before);
+    }
+    assert_eq!(client.get_config_update_count(), 0);
+
+    client.set_config(&actors.admin, &severity, &20, &200, &1000, &200, &150, &100);
+    assert_eq!(client.get_config(&severity).threshold_minutes, 20);
+    assert_eq!(client.get_config_update_count(), 1);
+}
+
 #[test]
 fn test_sla_violation_calculates_penalty() {
     let (_env, client, actors) = setup();

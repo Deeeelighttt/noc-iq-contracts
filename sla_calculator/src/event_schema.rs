@@ -273,6 +273,59 @@ mod tests {
         assert_eq!(current_event_version(), symbol_short!("v1"));
     }
 
+    // #1214 — the schema version helper must match what the contract emits.
+    #[test]
+    fn test_emitted_events_carry_the_schema_version() {
+        use crate::SLACalculatorContractClient;
+        use soroban_sdk::testutils::{Address as _, Events as _};
+        use soroban_sdk::{Address, String, TryIntoVal};
+
+        assert_eq!(current_event_version(), EVENT_VERSION);
+        assert_eq!(current_event_version(), crate::EVENT_VERSION);
+
+        let env = Env::default();
+        let contract_id = env.register_contract(None, crate::SLACalculatorContract);
+        let client = SLACalculatorContractClient::new(&env, &contract_id);
+        let admin = Address::generate(&env);
+        let operator = Address::generate(&env);
+        client.initialize(&admin, &operator);
+
+        let assert_versioned = |expected_at_least: u32| {
+            let events = env.events().all();
+            assert!(events.len() >= expected_at_least);
+            for (_, topics, _) in events.iter() {
+                let version: Symbol = topics.get(1).unwrap().try_into_val(&env).unwrap();
+                assert_eq!(version, current_event_version());
+            }
+        };
+
+        client.calculate_sla(
+            &operator,
+            &symbol_short!("VER1"),
+            &symbol_short!("high"),
+            &10,
+        );
+        assert_versioned(3);
+
+        client.set_config(
+            &admin,
+            &symbol_short!("critical"),
+            &20,
+            &200,
+            &1000,
+            &200,
+            &150,
+            &100,
+        );
+        assert_versioned(1);
+
+        client.pause(&admin, &String::from_str(&env, "version check"));
+        assert_versioned(1);
+
+        client.unpause(&admin);
+        assert_versioned(1);
+    }
+
     #[test]
     fn test_event_names_are_distinct() {
         let names = [
