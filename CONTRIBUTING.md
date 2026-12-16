@@ -542,6 +542,10 @@ Use this checklist when reviewing PRs that touch governance, config, or storage.
 - [ ] Contract-paused guard is present in all state-changing functions
 - [ ] Pause state is correctly persisted and readable via `get_paused`
 - [ ] Tests cover behaviour of every write function while paused
+- [ ] Pause logic changes: review pause state in the `test_snapshots` diff (regenerate with `cargo test --manifest-path sla_calculator/Cargo.toml pause`)
+- [ ] Unpause changes: check `test_snapshots` shows the pause info cleared as intended (regenerate with `cargo test --manifest-path sla_calculator/Cargo.toml unpause`)
+- [ ] Calls rejected while paused leave no new state in `test_snapshots` (regenerate with `cargo test --manifest-path sla_calculator/Cargo.toml pause`)
+- [ ] Pause and unpause events in `test_snapshots` still appear in the expected order (regenerate with `cargo test --manifest-path sla_calculator/Cargo.toml event`)
 
 ### General
 
