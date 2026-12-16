@@ -679,7 +679,10 @@ fn test_1211_pause_blocks_calculations_but_not_reads() {
 
     // Reads keep working
     assert!(client.is_paused());
-    assert_eq!(client.get_config(&symbol_short!("high")).threshold_minutes, 30);
+    assert_eq!(
+        client.get_config(&symbol_short!("high")).threshold_minutes,
+        30
+    );
     assert_eq!(client.get_history().len(), 0);
     assert_eq!(client.get_stats().total_calculations, 0);
     client.calculate_sla_view(&symbol_short!("PAUSED1"), &symbol_short!("high"), &10);
@@ -696,8 +699,7 @@ fn test_1212_config_changes_only_for_admin() {
     let before = client.get_config(&severity);
 
     for caller in [&actors.operator, &actors.stranger] {
-        let result =
-            client.try_set_config(caller, &severity, &20, &200, &1000, &200, &150, &100);
+        let result = client.try_set_config(caller, &severity, &20, &200, &1000, &200, &150, &100);
         assert_eq!(result.unwrap_err().unwrap(), SLAError::Unauthorized);
         assert_eq!(client.get_config(&severity), before);
     }
