@@ -294,6 +294,8 @@ Examples:
 
 ## Governance Policy
 
+See [roles and permissions](docs/roles-and-permissions.md) for which methods each role may call.
+
 ### Admin transfer (two-step)
 
 Admin authority is transferred via a two-step flow to prevent accidental reassignment:
