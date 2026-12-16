@@ -233,6 +233,11 @@ The `release-hash` workflow (`.github/workflows/release-hash.yml`) runs
 automatically on every push to `main`, every PR, and every `v*` tag. On tag
 pushes the manifest and WASM are attached to the GitHub Release.
 
+## Integrator and contributor references
+
+- [Contract error codes](docs/error-codes.md)
+- [Maintaining test snapshots](docs/test-snapshots.md)
+
 ## Verification Notes
 
 As of the latest stabilization pass:

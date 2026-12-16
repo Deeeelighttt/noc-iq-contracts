@@ -263,6 +263,48 @@ fn test_set_config_emits_versioned_config_event() {
 }
 
 // ============================================================
+// #1209 – admin/operator query helpers stay consistent
+// ============================================================
+
+#[test]
+fn test_1209_operator_helpers_agree_while_pending_and_after_transfer() {
+    let (env, client, actors) = setup();
+    let successor = soroban_sdk::Address::generate(&env);
+
+    client.propose_operator(&actors.admin, &successor);
+    let pending = client.get_operator_state();
+    assert_eq!(client.get_operator(), actors.operator);
+    assert_eq!(pending.current, Some(actors.operator.clone()));
+    assert_eq!(client.get_pending_operator(), Some(successor.clone()));
+    assert_eq!(pending.pending, Some(successor.clone()));
+    assert!(pending.pending_expires_at.is_some());
+
+    client.accept_operator(&successor);
+    let accepted = client.get_operator_state();
+    assert_eq!(client.get_operator(), successor);
+    assert_eq!(accepted.current, Some(successor.clone()));
+    assert_eq!(client.get_pending_operator(), None);
+    assert_eq!(accepted.pending, None);
+    assert_eq!(accepted.pending_expires_at, None);
+    assert_eq!(client.get_admin(), actors.admin);
+}
+
+#[test]
+fn test_1209_admin_helpers_agree_while_pending_and_after_transfer() {
+    let (env, client, actors) = setup();
+    let successor = soroban_sdk::Address::generate(&env);
+
+    client.propose_admin(&actors.admin, &successor);
+    assert_eq!(client.get_admin(), actors.admin);
+    assert_eq!(client.get_pending_admin(), Some(successor.clone()));
+
+    client.accept_admin(&successor);
+    assert_eq!(client.get_admin(), successor);
+    assert_eq!(client.get_pending_admin(), None);
+    assert_eq!(client.get_operator(), actors.operator);
+}
+
+// ============================================================
 // #28 – Operator management
 // ============================================================
 
