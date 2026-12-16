@@ -549,6 +549,10 @@ Use this checklist when reviewing PRs that touch governance, config, or storage.
 - [ ] No new storage key is added without a corresponding version bump or migration path
 - [ ] Persistent storage writes are minimised — avoid writes on read-only queries
 - [ ] History pruning operations are admin-gated and emit a `pruned` event
+- [ ] Storage key or layout changes: inspect the ledger entries in the `test_snapshots` diff (regenerate with `cargo test --manifest-path sla_calculator/Cargo.toml storage`)
+- [ ] Migration changes: check `test_snapshots` for unexpected storage version differences (regenerate with `cargo test --manifest-path sla_calculator/Cargo.toml migration`)
+- [ ] Pruning changes: confirm `test_snapshots` drops only the intended history entries (regenerate with `cargo test --manifest-path sla_calculator/Cargo.toml prun`)
+- [ ] History changes: confirm `test_snapshots` keeps entry order and contents as intended (regenerate with `cargo test --manifest-path sla_calculator/Cargo.toml history`)
 
 ### Pause Behaviour
 
