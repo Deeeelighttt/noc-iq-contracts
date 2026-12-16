@@ -20,7 +20,7 @@ role holder signed it.
 | Admin (history) | `prune_history`, `prune_history_by_age`, `prune_history_queue`, `set_retention_limit` |
 | Admin (operator management) | `set_operator`, `revoke_operator`, `propose_operator`, `cancel_operator_proposal` |
 | Admin (admin role) | `propose_admin`, `cancel_admin_proposal`, `renounce_admin` |
-| Admin (other) | `set_migration_key`, `verify_admin_auth` |
+| Admin (other) | `migrate`, `set_migration_key`, `verify_admin_auth` |
 | Operator | `calculate_sla`, `batch_calculate`, `renounce_operator` |
 | Proposed admin | `accept_admin` |
 | Proposed operator | `accept_operator` |
