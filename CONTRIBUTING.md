@@ -523,6 +523,10 @@ Use this checklist when reviewing PRs that touch governance, config, or storage.
 - [ ] `threshold_minutes`, `penalty_per_minute`, and `reward_base` are validated as non-zero positive values
 - [ ] Config changes emit a versioned `cfg_upd` event with the new values
 - [ ] After a config write the backend parity tests are re-run against the updated snapshot
+- [ ] Threshold, penalty or reward changes: review the matching `test_snapshots` values (regenerate with `cargo test --manifest-path sla_calculator/Cargo.toml config`)
+- [ ] Backend parity vectors in `test_snapshots` changed only where the SLA rules changed (regenerate with `cargo test --manifest-path sla_calculator/Cargo.toml parity`)
+- [ ] Reward tier boundaries in `test_snapshots` still match `docs/SLA_SPEC.md` (regenerate with `cargo test --manifest-path sla_calculator/Cargo.toml reward`)
+- [ ] Flag any `test_snapshots` config change that the backend must pick up (regenerate with `cargo test --manifest-path sla_calculator/Cargo.toml snapshot`)
 
 ### Storage Changes
 
