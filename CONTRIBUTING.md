@@ -215,6 +215,33 @@ Then open a pull request on GitHub with:
 - **Testing notes** (how you tested the changes)
 - **Related issue**: `Closes #123` or `Fixes #456`
 
+## Contract verification commands
+
+Run from the repository root. These mirror `.github/workflows/ci.yml`.
+
+```bash
+cargo fmt --manifest-path sla_calculator/Cargo.toml -- --check
+cargo clippy --manifest-path sla_calculator/Cargo.toml -- -D warnings
+cargo test --manifest-path sla_calculator/Cargo.toml
+cargo check --manifest-path sla_calculator/Cargo.toml --target wasm32-unknown-unknown --lib
+```
+
+WASM size (the script reads the artifact from `sla_calculator/target`):
+
+```bash
+CARGO_TARGET_DIR=sla_calculator/target cargo build --manifest-path sla_calculator/Cargo.toml --target wasm32-unknown-unknown --release
+npx ts-node scripts/check-wasm-size.ts
+```
+
+SDK and documentation checks:
+
+```bash
+(cd sdk && npm install --no-audit --no-fund && npm test && npm run lint)
+(cd sdk && npm run generate:types) && git diff --exit-code -- sdk/src
+(cd sdk && npx ts-node --transpile-only ../scripts/check-error-catalog.ts)
+npx ts-node scripts/check-module-map.ts
+```
+
 ## 🎨 Code Style Guidelines
 
 ### Frontend (TypeScript/React)
