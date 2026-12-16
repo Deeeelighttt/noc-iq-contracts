@@ -21,9 +21,21 @@ Important rule:
 
 `noc-iq-contracts` contains the Soroban-side SLA logic for NOC IQ.
 
-At the current checked-in state, this repository contains one active contract crate:
+The repository is a Cargo workspace (`Cargo.toml`) with one member, which is the only active contract crate:
 
-- `sla_calculator`
+- `sla_calculator` (entry point: `sla_calculator/src/lib.rs`)
+
+The other top-level folders are helpers, not contract crates:
+
+| Folder | Purpose |
+| --- | --- |
+| `sdk/` | Typed TypeScript client for the contract |
+| `offchain/`, `ts/` | TypeScript integration helpers |
+| `tests/` | TypeScript parity and integration tests (vitest) |
+| `scripts/` | Deployment, verification and CI helper scripts |
+| `tooling/`, `tools/` | Release, governance and developer utilities |
+| `pers-store/` | One-off TypeScript maintenance scripts |
+| `docs/`, `artifacts/` | Documentation and contract metadata |
 
 This contract is responsible for deterministic SLA calculation and related contract-side state such as configuration, statistics, pause state, and calculation history.
 
@@ -98,16 +110,8 @@ noc-iq-contracts/
 
 ## What Is Actually In This Repo
 
-Only the SLA calculator contract is currently checked in.
-
-That means this repo does not currently contain:
-
-- `payment_escrow`
-- `multi_party_settlement`
-- deployment scripts
-- a top-level Cargo workspace
-
-If those are planned, they are future work rather than part of the present repository state.
+Only the SLA calculator contract is checked in. There is no `payment_escrow` or
+`multi_party_settlement` crate; if those are planned, they are future work.
 
 ## Local Setup
 
@@ -117,10 +121,76 @@ If those are planned, they are future work rather than part of the present repos
 - Cargo
 - optional: Soroban CLI for deployment workflows
 
-### Run Tests\n\n```bash\ncd sla_calculator\ncargo test\n```\n\n### Test Vector Artifacts for Backend Parity\n\nRun `cargo test` to generate/update canonical SLA test vectors as JSON snapshots:\n\n```\nsla_calculator/test_snapshots/tests/*.json\n```\n\n**Key Vectors**:\n- `test_backend_parity_threshold_boundary_cases.*.json`: SLA met/viol boundaries\n- `test_backend_parity_reward_tier_cases.*.json`: Reward tiers (top/excel/good)\n- `test_stress_1000_calculations_mixed_severities.*.json`: Performance aggregates\n- `test_config_snapshot_is_deterministic_and_complete.*.json`: Full config\n\n**Backend Usage**:\n1. Consume snapshots for parity tests: Input (severity/mttr) → match contract `calculate_sla_view`\n2. Use `get_config_snapshot()` + `get_result_schema()` for schema validation.\n3. Maintenance: `cargo test` after SLA changes → snapshots auto-update.\n\nVectors ensure contract/backend parity without manual duplication.\n\n### Build The Contract\n\n```bash\ncd sla_calculator\ncargo build\n```\n\n### Build WASM\n\n```bash\ncd sla_calculator\ncargo build --target wasm32-unknown-unknown --release\n```\n\nExpected artifact:\n\n- `sla_calculator/target/wasm32-unknown-unknown/release/sla_calculator.wasm`\n\n## Deploy-Oriented Workflow
+### Run Tests
 
-The current repository does not ship deployment scripts, but the existing crate
-is ready for a manual Soroban deployment flow.
+```bash
+cd sla_calculator
+cargo test
+```
+
+### Test Vector Artifacts for Backend Parity
+
+Run `cargo test` to generate/update canonical SLA test vectors as JSON snapshots:
+
+```
+sla_calculator/test_snapshots/tests/*.json
+```
+
+**Key Vectors**:
+- `test_backend_parity_threshold_boundary_cases.*.json`: SLA met/viol boundaries
+- `test_backend_parity_reward_tier_cases.*.json`: Reward tiers (top/excel/good)
+- `test_stress_1000_calculations_mixed_severities.*.json`: Performance aggregates
+- `test_config_snapshot_is_deterministic_and_complete.*.json`: Full config
+
+**Backend Usage**:
+1. Consume snapshots for parity tests: Input (severity/mttr) → match contract `calculate_sla_view`
+2. Use `get_config_snapshot()` + `get_result_schema()` for schema validation.
+3. Maintenance: `cargo test` after SLA changes → snapshots auto-update.
+
+Vectors ensure contract/backend parity without manual duplication.
+
+### Build The Contract
+
+```bash
+cd sla_calculator
+cargo build
+```
+
+### Build WASM
+
+From the repository root:
+
+```bash
+CARGO_TARGET_DIR=sla_calculator/target cargo build --manifest-path sla_calculator/Cargo.toml --target wasm32-unknown-unknown --release
+```
+
+Without `CARGO_TARGET_DIR` the workspace writes to `target/` at the root instead.
+
+Expected artifact:
+
+- `sla_calculator/target/wasm32-unknown-unknown/release/sla_calculator.wasm`
+
+### Run TypeScript Tests
+
+There is no root `package.json`. From the repository root, install the test
+runner without saving a manifest, then run vitest on the folder you need:
+
+```bash
+npm install --no-save --no-package-lock vitest@^1.6.0 typescript@^5.4.0 ts-node@^10.9.2 @types/node@^20
+npx vitest run tests/
+npx vitest run scripts/ tooling/
+```
+
+The SDK has its own package:
+
+```bash
+cd sdk && npm install && npm test
+```
+
+## Deploy-Oriented Workflow
+
+Deployment scripts live in `scripts/` (`deploy-testnet.sh`,
+`deploy-multi-network.sh`). The manual Soroban flow is shown below.
 
 ### 1. Build the release WASM
 
@@ -288,8 +358,7 @@ This repository is now stable at the crate level, but the overall contract layer
 Examples:
 
 - only one contract crate exists right now
-- deployment automation is not checked in
-- there is not yet a broader contract workspace with escrow or settlement modules
+- the workspace has no escrow or settlement crates
 - cross-repo contract invocation is still a backend integration concern, not something managed here directly
 
 ## Governance Policy
@@ -330,103 +399,3 @@ Backend operators should treat a renounced contract as immutable from a governan
 
 - `noc-iq-fe` -> frontend application
 - `noc-iq-be` -> backend and contract bridge
-
-
-# NOC IQ Smart Contracts
-
-Soroban contract repository for the NOC IQ system.
-
-This repository is the execution-layer side of the 3-repo architecture:
-
-- `noc-iq-fe` -> frontend
-- `noc-iq-be` -> backend and integration layer
-- `noc-iq-contracts` -> Soroban smart contracts
-
-System flow:
-
-`User -> FE -> BE -> Contracts -> BE -> FE`
-
-Important rule:
-
-- contracts are not called directly by the frontend
-- the backend is responsible for invoking contracts and translating results back to the UI
-
-## Overview
-
-`noc-iq-contracts` contains the Soroban-side SLA logic for NOC IQ.
-
-The repository is organized as a top-level Cargo workspace (`Cargo.toml`) whose active contract crate is:
-
-- `sla_calculator` (`sla_calculator/Cargo.toml`)
-
-This contract is responsible for deterministic SLA calculation and related contract-side state such as configuration, statistics, pause state, and calculation history.
-
-## Current Stack
-
-- Rust
-- Soroban SDK 21
-- Cargo (top-level workspace in `Cargo.toml`)
-
-Main crate manifest:
-
-- `sla_calculator/Cargo.toml`
-
-## Current Contract Surface
-
-The active contract is in:
-
-- `sla_calculator/src/lib.rs`
-
-The current implementation includes:
-
-- initialization with admin and operator roles
-- severity-based SLA configuration
-- admin-controlled config updates
-- operator-gated `calculate_sla`
-- read-only `calculate_sla_view`
-- backend-friendly `get_config_snapshot`
-- pause and unpause controls
-- cumulative SLA statistics
-- history retrieval and pruning
-
-Tests live in:
-
-- `sla_calculator/src/tests.rs`
-
-## Project Structure
-
-```text
-noc-iq-contracts/
-├── .github/
-│   └── workflows/
-│       ├── ci.yml           # build, test, clippy, no-std check, WASM size
-│       ├── release-hash.yml # WASM SHA-256 manifest for reproducibility
-│       └── security.yml     # cargo-audit dependency advisory scan
-├── artifacts/               # deployment and contract metadata artifacts
-├── docs/                    # architecture docs and context files
-│   ├── CODEX_CONTEXT.md
-│   ├── PROJECT_CONTEXT.md
-│   ├── config-validation.md
-│   ├── contract-module-map.md
-│   ├── contributor-verification-guide.md
-│   ├── sc-w5-storage-and-cost-baselines.md
-│   └── storage-layout-and-ttl.md # Detailed storage keys, types, and TTL management
-├── offchain/                # TypeScript off-chain integration helpers
-├── pers-store/              # persistent storage helpers
-├── scripts/                 # deployment, migration, and tooling scripts
-│   ├── deploy-testnet.sh
-│   └── deploy-multi-network.sh
-├── sla_calculator/          # main Soroban contract crate
-│   ├── Cargo.toml
-│   └── src/
-│       ├── lib.rs           # contract entry point
-│       ├── tests.rs         # unit and integration tests
-│       └── (module files)   # event schema, cross-contract safety, etc.
-├── tests/                   # TypeScript parity and integration tests
-├── tooling/                 # CI tooling and governance helpers
-├── tools/                   # developer utility scripts
-├── ts/                      # TypeScript contract interface helpers
-├── Cargo.toml               # workspace manifest
-├── CHANGELOG.md
-├── CONTRIBUTING.md
-└── README.md

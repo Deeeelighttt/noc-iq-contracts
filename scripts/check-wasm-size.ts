@@ -6,9 +6,10 @@
 import * as fs from "fs";
 import * as path from "path";
 
-const WASM_PATH = path.resolve(
-  "sla_calculator/target/wasm32-unknown-unknown/release/sla_calculator.wasm"
-);
+/** Repo-relative artifact path the size gate reads. The docs must quote this exact string. */
+export const EXPECTED_WASM_PATH =
+  "sla_calculator/target/wasm32-unknown-unknown/release/sla_calculator.wasm";
+const WASM_PATH = path.resolve(EXPECTED_WASM_PATH);
 
 // Fallback budget in bytes, used only when .wasm-budget is absent.
 const DEFAULT_BUDGET_BYTES = 100 * 1024; // 100 KB

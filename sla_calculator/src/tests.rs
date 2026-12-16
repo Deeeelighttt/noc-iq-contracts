@@ -1191,6 +1191,32 @@ fn test_calculate_sla_view_matches_mutating_and_does_not_mutate() {
     assert_eq!(view_result.outage_id, mut_result.outage_id);
     assert_eq!(view_result.recorded_at, mut_result.recorded_at);
 }
+
+// #1218 – view and mutating paths agree across severities and boundaries
+#[test]
+fn test_1218_view_matches_calculate_sla_for_every_severity() {
+    let (env, client, actors) = setup();
+    env.budget().reset_unlimited();
+
+    let mut case = 0u32;
+    for severity in [
+        symbol_short!("critical"),
+        symbol_short!("high"),
+        symbol_short!("medium"),
+        symbol_short!("low"),
+    ] {
+        let threshold = client.get_config(&severity).threshold_minutes;
+        for mttr in [0, 1, threshold / 2, threshold, threshold + 1, threshold * 3] {
+            let outage_id = symbol(&env, &format!("P{}", case));
+            case += 1;
+
+            let view = client.calculate_sla_view(&outage_id, &severity, &mttr);
+            let stored = client.calculate_sla(&actors.operator, &outage_id, &severity, &mttr);
+
+            assert_eq!(view, stored, "divergence in case {}", case);
+        }
+    }
+}
 // ============================================================
 // #32 – Contract Economic Stress Test Suite
 // ============================================================
