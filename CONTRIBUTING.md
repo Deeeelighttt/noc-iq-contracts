@@ -465,6 +465,15 @@ cargo test -- --nocapture
 - [ ] Run the full suite before the final `test_snapshots` comparison, not only a filtered run (regenerate with `cargo test --manifest-path sla_calculator/Cargo.toml`)
 - [ ] Note in the PR whether the `test_snapshots` diff was empty, and if not, why (regenerate with `cargo test --manifest-path sla_calculator/Cargo.toml`)
 
+#### Snapshot review for SLA logic changes
+
+Before opening a PR that changes SLA logic:
+
+- [ ] Review `test_snapshots` entries for MTTR values at and just past each threshold (regenerate with `cargo test --manifest-path sla_calculator/Cargo.toml threshold`)
+- [ ] Review `test_snapshots` for changed reward tiers or ratings (regenerate with `cargo test --manifest-path sla_calculator/Cargo.toml reward`)
+- [ ] Review `test_snapshots` for changed stats totals across mixed severities (regenerate with `cargo test --manifest-path sla_calculator/Cargo.toml stats`)
+- [ ] Ask a reviewer to check any `test_snapshots` change you cannot explain (regenerate with `cargo test --manifest-path sla_calculator/Cargo.toml`)
+
 ## 📚 Documentation Guidelines
 
 - Use **clear, concise language**
