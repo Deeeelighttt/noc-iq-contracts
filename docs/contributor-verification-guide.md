@@ -149,3 +149,8 @@ Notes:
 - CI runs a subset of these (formatting, clippy, tests, wasm32 build, size
   report, the generated-bindings check, and the deployment script tests when
   deployment helpers change); the full sequence above is the stricter local version.
+
+## Related script notes
+
+- [Event schema generator](event-schema-generator.md)
+- [Release checklist script](release-checklist-script.md)

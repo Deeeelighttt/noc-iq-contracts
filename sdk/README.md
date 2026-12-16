@@ -25,6 +25,38 @@ console.log(result.status); // "met"
 const stats = await client.getStats();
 ```
 
+## Read-only example
+
+`calculateSlaView` and `getConfigSnapshot` need no signer and persist nothing.
+Every method resolves to `{ ok, value?, error? }`. Without a `transport` the client
+returns `ok: true` with no `value`, so the snippet runs offline and prints
+`undefined`; configure a `transport` to read real contract data.
+
+```ts
+import { SLACalculatorClient } from "@noc-iq/sla-calculator-sdk";
+
+async function main() {
+  const client = new SLACalculatorClient({
+    contractId: "CABC...",
+    networkPassphrase: "Testnet ; SDF Network ; September 2015",
+    rpcUrl: "https://soroban-testnet.stellar.org",
+  });
+
+  const view = await client.calculateSlaView("outage-123", "high", 45);
+  if (!view.ok) throw new Error(view.error);
+  console.log(view.value?.status, view.value?.amount);
+
+  const snapshot = await client.getConfigSnapshot();
+  if (!snapshot.ok) throw new Error(snapshot.error);
+  for (const entry of snapshot.value?.entries ?? []) {
+    console.log(entry.severity, entry.config.threshold_minutes);
+  }
+  console.log(snapshot.value?.version);
+}
+
+main().catch(console.error);
+```
+
 ## Contract Methods
 
 All public contract methods are wrapped with typed signatures:
