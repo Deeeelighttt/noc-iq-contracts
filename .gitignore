@@ -1,5 +1,6 @@
 # Rust
 target/
+node_modules/
 # Local toolchain installed for verification (not part of the repo)
 .cargo/
 .rustup/

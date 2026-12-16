@@ -19,6 +19,10 @@ written justification (see `CONTRIBUTING.md`).
 
 ## Expected release artifact
 
+The local gate reads `EXPECTED_WASM_PATH` from `scripts/check-wasm-size.ts`:
+`sla_calculator/target/wasm32-unknown-unknown/release/sla_calculator.wasm`.
+`scripts/wasm-artifact-path.test.ts` fails if the docs and the script drift.
+
 The artifact is `sla_calculator.wasm`, built with the `wasm32-unknown-unknown`
 target in release mode. Because the repository is a Cargo workspace, a plain
 build writes it to `target/wasm32-unknown-unknown/release/sla_calculator.wasm`
