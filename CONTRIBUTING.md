@@ -456,6 +456,15 @@ cargo test
 cargo test -- --nocapture
 ```
 
+#### Reviewing snapshot diffs
+
+`test_snapshots/` is not tracked by git. Generate it on `main`, copy it aside, generate it again on your branch, then run `diff -ru <copy> sla_calculator/test_snapshots`.
+
+- [ ] Take the `test_snapshots` baseline from an up-to-date `main`, not from your branch (regenerate with `cargo test --manifest-path sla_calculator/Cargo.toml`)
+- [ ] Delete `test_snapshots` before each run so stale files cannot hide a removed test (regenerate with `cargo test --manifest-path sla_calculator/Cargo.toml`)
+- [ ] Run the full suite before the final `test_snapshots` comparison, not only a filtered run (regenerate with `cargo test --manifest-path sla_calculator/Cargo.toml`)
+- [ ] Note in the PR whether the `test_snapshots` diff was empty, and if not, why (regenerate with `cargo test --manifest-path sla_calculator/Cargo.toml`)
+
 ## 📚 Documentation Guidelines
 
 - Use **clear, concise language**
