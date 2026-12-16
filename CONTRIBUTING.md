@@ -516,6 +516,10 @@ Use this checklist when reviewing PRs that touch governance, config, or storage.
 - [ ] No function bypasses the role check under any code path
 - [ ] Role assignments (admin, operator) can only be changed by the current admin
 - [ ] Pause/unpause state is checked at the top of every write function
+- [ ] Auth changes: review recorded authorizations in the `test_snapshots` diff (regenerate with `cargo test --manifest-path sla_calculator/Cargo.toml auth`)
+- [ ] Role changes: check `test_snapshots` for unexpected admin or operator assignments (regenerate with `cargo test --manifest-path sla_calculator/Cargo.toml role`)
+- [ ] Admin transfer changes: confirm `test_snapshots` shows the intended admin afterwards (regenerate with `cargo test --manifest-path sla_calculator/Cargo.toml admin`)
+- [ ] Operator changes: confirm `test_snapshots` shows only the intended operator effects (regenerate with `cargo test --manifest-path sla_calculator/Cargo.toml operator`)
 
 ### Configuration Writes
 
