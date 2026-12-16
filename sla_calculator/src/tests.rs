@@ -4225,6 +4225,140 @@ fn test_monotonicity_view_matches_mutating_for_all_mttr_values() {
 // SC-013 – Configurable retention limit (issue #133)
 // ============================================================
 
+// ============================================================
+// #1204 – calculate_sla input validation
+// ============================================================
+
+#[test]
+fn test_1204_invalid_severity_returns_invalid_severity() {
+    let (_env, client, actors) = setup();
+
+    let result = client.try_calculate_sla(
+        &actors.operator,
+        &symbol_short!("BADSEV"),
+        &symbol_short!("urgent"),
+        &10,
+    );
+
+    assert_eq!(result.unwrap_err().unwrap(), SLAError::InvalidSeverity);
+    assert_eq!(client.get_history().len(), 0);
+}
+
+// `mttr_minutes` is a u32, so a negative value cannot be passed. Oversized
+// values are not rejected: they are capped to the maximum outage duration.
+#[test]
+fn test_1204_overflow_mttr_is_capped_to_max_outage_duration() {
+    let (_env, client, actors) = setup();
+
+    let result = client.calculate_sla(
+        &actors.operator,
+        &symbol_short!("BIGMTTR"),
+        &symbol_short!("low"),
+        &u32::MAX,
+    );
+
+    assert_eq!(result.mttr_minutes, client.get_max_outage_duration());
+    assert_eq!(result.status, symbol_short!("viol"));
+}
+
+#[test]
+fn test_1204_uninitialized_contract_returns_not_initialized() {
+    let env = Env::default();
+    let cid = env.register_contract(None, SLACalculatorContract);
+    let client = SLACalculatorContractClient::new(&env, &cid);
+    let operator = soroban_sdk::Address::generate(&env);
+
+    let result = client.try_calculate_sla(
+        &operator,
+        &symbol_short!("NOINIT"),
+        &symbol_short!("low"),
+        &10,
+    );
+
+    assert_eq!(result.unwrap_err().unwrap(), SLAError::NotInitialized);
+}
+
+// ============================================================
+// #1205 – get_config_snapshot completeness
+// ============================================================
+
+#[test]
+fn test_1205_config_snapshot_covers_every_severity_and_field() {
+    let (_env, client, _actors) = setup();
+
+    let snapshot = client.get_config_snapshot();
+    let supported = client.get_contract_metadata().supported_severities;
+
+    assert_eq!(snapshot.entries.len(), supported.len());
+    assert_eq!(snapshot.entries.len(), client.list_configs().len());
+
+    for (i, severity) in supported.iter().enumerate() {
+        let entry = snapshot.entries.get(i as u32).unwrap();
+        assert_eq!(entry.severity, severity);
+        assert_eq!(entry.config, client.get_config(&severity));
+
+        // Exhaustive destructuring: adding or removing a field breaks this test.
+        let SLAConfig {
+            threshold_minutes,
+            penalty_per_minute,
+            reward_base,
+            top_tier_multiplier,
+            excel_tier_multiplier,
+            good_tier_multiplier,
+        } = entry.config;
+        assert!(threshold_minutes > 0);
+        assert!(penalty_per_minute > 0);
+        assert!(reward_base > 0);
+        assert!(top_tier_multiplier > 0);
+        assert!(excel_tier_multiplier > 0);
+        assert!(good_tier_multiplier > 0);
+    }
+}
+
+// ============================================================
+// #1206 – history retention boundary
+// ============================================================
+
+#[test]
+fn test_1206_history_below_at_and_above_retention_cap() {
+    let (env, client, actors) = setup();
+    env.budget().reset_unlimited();
+    client.set_retention_limit(&actors.admin, &50);
+
+    let add = |i: u32| {
+        client.calculate_sla(
+            &actors.operator,
+            &symbol(&env, &format!("B{}", i)),
+            &symbol_short!("low"),
+            &10,
+        );
+    };
+    let oldest = || client.get_history().get(0).unwrap().outage_id;
+
+    // Below the cap
+    for i in 0..49u32 {
+        add(i);
+    }
+    assert_eq!(client.get_history().len(), 49);
+    assert_eq!(oldest(), symbol(&env, "B0"));
+
+    // Exactly at the cap: nothing is pruned yet
+    add(49);
+    assert_eq!(client.get_history().len(), 50);
+    assert_eq!(oldest(), symbol(&env, "B0"));
+
+    // Above the cap: one oldest entry is dropped per insert
+    add(50);
+    assert_eq!(client.get_history().len(), 50);
+    assert_eq!(oldest(), symbol(&env, "B1"));
+
+    add(51);
+    let history = client.get_history();
+    assert_eq!(history.len(), 50);
+    assert_eq!(oldest(), symbol(&env, "B2"));
+    assert_eq!(history.get(49).unwrap().outage_id, symbol(&env, "B51"));
+}
+
 #[test]
 fn test_get_retention_limit_defaults_to_max_history_size() {
     let (_env, client, _actors) = setup();
