@@ -335,6 +335,10 @@ impl SLAContract {
 - [ ] No console.log or print statements
 - [ ] Environment variables in .env.example
 - [ ] Breaking changes clearly documented
+- [ ] SLA logic changes: review the `sla_calculator/test_snapshots/` diff against a copy generated from `main` (regenerate with `cargo test --manifest-path sla_calculator/Cargo.toml`)
+- [ ] Every changed value in `test_snapshots` is intended and explained in the PR description (regenerate with `cargo test --manifest-path sla_calculator/Cargo.toml`)
+- [ ] New or renamed tests produce the `test_snapshots` files you expect, with no leftovers from old names (regenerate with `cargo test --manifest-path sla_calculator/Cargo.toml`)
+- [ ] `test_snapshots` is gitignored, so `git diff` will not show changes: compare the directories yourself (regenerate with `cargo test --manifest-path sla_calculator/Cargo.toml`)
 
 ### PR Description Template
 
